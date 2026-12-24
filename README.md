@@ -69,6 +69,10 @@ npm start -- --brain claude --days 60
 
 This calls the Claude API, which costs money. It stops after 200 calls and lets the offline brain take over; change that with `--max-calls`, and the model with `--model`. The default model, Claude Opus 5.6, needs 30-day data retention on your account. If Claude's safety checks decline a request, the API retries it on another Claude model.
 
+## Saving
+
+Set `DATABASE_URL` to a PostgreSQL address and the town is kept there. Without it, it is kept in a file.
+
 ## Talk to them yourself
 
 On your own agent's page you can text anyone in town, ask them out and propose. They decide for themselves.
