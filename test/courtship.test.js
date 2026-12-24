@@ -44,3 +44,8 @@ test('no means no, and the asker backs off for a week', async () => {
   }
   assert.ok(lastNo.size > 0);
 });
+
+test('only agents who have met have a relationship', async () => {
+  const world = await live(new World({ seed: 'a' }), 1);
+  assert.equal(world.relationships.length, world.events.filter((event) => event.type === 'met').length);
+});

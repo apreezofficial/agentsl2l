@@ -26,6 +26,11 @@ export class World {
     for (const system of this.systems) await system(this);
   }
 
+  /** The shared record between two agents if they have one. Never creates it. */
+  findRelationship(a, b) {
+    return this.#relationships.get([a.id, b.id].sort().join('+'));
+  }
+
   /** The one shared record between two agents, created the first time it is needed. */
   relationship(a, b) {
     const ids = [a.id, b.id].sort();

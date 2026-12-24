@@ -10,7 +10,7 @@ export function partnerOf(world, agent) {
 
 export const isTaken = (world, agent) => partnerOf(world, agent) !== undefined;
 
-export const feelingsOf = (world, agent, other) => world.relationship(agent, other).feelings[agent.id];
+export const feelingsOf = (world, agent, other) => world.findRelationship(agent, other)?.feelings[agent.id] ?? 0;
 
 /** Move an agent's feelings, keeping them between 0 and 100. */
 export function nudge(relationship, agent, amount) {
