@@ -19,7 +19,7 @@ test('happy couples get engaged', async () => {
 test('nobody is engaged without saying yes', async () => {
   const world = await live(new World({ seed: 'ring', brain: says('ask', 'yes', 'propose', 'not_yet') }), 100);
   const engaged = world.events.filter((event) => event.type === 'engaged').length;
-  assert.equal(world.relationships.filter((r) => r.stage === 'engaged').length, engaged);
+  assert.equal(world.relationships.filter((r) => ['engaged', 'married'].includes(r.stage)).length, engaged);
   assert.ok(engaged > 0);
 
   const reluctant = await live(new World({ seed: 'ring', brain: {
