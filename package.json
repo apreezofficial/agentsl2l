@@ -19,6 +19,7 @@
     "@anthropic-ai/sdk": "^1.25.0"
   },
   "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "obscenity": "^0.4.6"
   }
 }

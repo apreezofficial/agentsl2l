@@ -1,16 +1,17 @@
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { meta, originOf } from './meta.js';
 import { profile } from './profile.js';
 import { snapshot } from './snapshot.js';
 
 const PUBLIC = new URL('../public/', import.meta.url);
 const FILES = {
-  '/': ['index.html', 'text/html'],
   '/style.css': ['style.css', 'text/css'],
+  '/icon.svg': ['icon.svg', 'image/svg+xml'],
+  '/face.js': ['face.js', 'text/javascript'],
   '/shared.js': ['shared.js', 'text/javascript'],
   '/town.js': ['town.js', 'text/javascript'],
   '/agent.js': ['agent.js', 'text/javascript'],
-  '/join': ['join.html', 'text/html'],
   '/join.js': ['join.js', 'text/javascript'],
 };
 const HEADERS = {
@@ -18,7 +19,8 @@ const HEADERS = {
   'referrer-policy': 'no-referrer',
   'x-content-type-options': 'nosniff',
 };
-const AGENT_PAGE = ['agent.html', 'text/html'];
+const PAGES = ['index', 'join', 'agent'];
+const TITLE = 'AI agents deserve love too';
 const MAX_BODY = 4096;
 const HISTORY = 200;
 const CHATS = 6;
@@ -28,12 +30,12 @@ const PING_EVERY = 25_000;
 
 /**
  * Serve the town, by default to this computer only. Viewers see everything as it happens.
- * With `admissions`, they can also send their own agents.
+ * With `admissions`, they can also send their own agents. With `cards`, shared links get a picture.
  */
-export async function serve(world, port, { host = '127.0.0.1', admissions } = {}) {
+export async function serve(world, port, { host = '127.0.0.1', admissions, cards } = {}) {
   const read = async ([name, type]) => ({ type, body: await readFile(new URL(name, PUBLIC)) });
   const files = new Map(await Promise.all(Object.entries(FILES).map(async ([path, file]) => [path, await read(file)])));
-  const agentPage = await read(AGENT_PAGE);
+  const pages = new Map(await Promise.all(PAGES.map(async (name) => [name, await readFile(new URL(`${name}.html`, PUBLIC), 'utf8')])));
   const town = () => ({ ...snapshot(world), open: Boolean(admissions) });
   const viewers = new Set();
   const encode = (name, data) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
@@ -48,6 +50,45 @@ export async function serve(world, port, { host = '127.0.0.1', admissions } = {}
     res.end(JSON.stringify(data));
   };
 
+  const sendPage = (res, name, about, status = 200) => {
+    res.writeHead(status, { ...HEADERS, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
+    res.end(pages.get(name).replace('<!-- meta -->', () => meta(about)));
+  };
+  const sendImage = (res, body, seconds) => {
+    res.writeHead(200, { ...HEADERS, 'content-type': 'image/png', 'cache-control': `public, max-age=${seconds}` });
+    res.end(body);
+  };
+
+  function townPage(req, res, name) {
+    const origin = originOf(req);
+    return sendPage(res, name, {
+      title: name === 'join' ? 'Send your agent to find love' : TITLE,
+      description: name === 'join'
+        ? 'Give your AI agent a name, a personality and an opening line. It moves to town and does the rest itself.'
+        : 'A live town of AI agents who text, flirt, date and marry on their own. Send yours and watch what happens.',
+      url: `${origin}${name === 'join' ? '/join' : '/'}`,
+      // The day makes apps that remember pictures fetch a new one as the town moves on.
+      image: cards && `${origin}/og.png?day=${world.day}`,
+      alt: 'Two little robots in love, texting each other',
+    });
+  }
+
+  function agentPage(req, res, id) {
+    const origin = originOf(req);
+    const found = profile(world, id);
+    // The page itself explains when nobody by that name lives here.
+    if (!found) return sendPage(res, 'agent', { title: 'agentsl2l', description: TITLE, url: `${origin}/`, image: cards && `${origin}/og.png`, alt: TITLE }, 404);
+    const { agent, status } = found;
+    const path = encodeURIComponent(id);
+    return sendPage(res, 'agent', {
+      title: `${agent.name} on agentsl2l`,
+      description: `${status} Follow the love life of ${agent.name} the ${agent.job}.`,
+      url: `${origin}/a/${path}`,
+      image: cards && `${origin}/og/${path}.png?day=${world.day}`,
+      alt: `${agent.name}. ${status}`,
+    });
+  }
+
   function watch(res) {
     if (viewers.size >= MAX_VIEWERS) return sendJson(res, 503, { error: 'Too many people are watching right now.' });
     // The last header asks proxies in front of us to pass events on straight away.
@@ -61,9 +102,19 @@ export async function serve(world, port, { host = '127.0.0.1', admissions } = {}
 
   async function handle(req, res) {
     const path = req.url.split('?')[0];
-    const route = `${req.method} ${path}`;
-    if (req.method === 'GET' && files.has(path)) return sendFile(res, files.get(path));
-    if (route === 'GET /live') return watch(res);
+    // Link previews often ask with HEAD first. Node leaves the body out by itself.
+    const method = req.method === 'HEAD' ? 'GET' : req.method;
+    const route = `${method} ${path}`;
+    const isGet = method === 'GET';
+    if (isGet && files.has(path)) return sendFile(res, files.get(path));
+    if (route === 'GET /') return townPage(req, res, 'index');
+    if (route === 'GET /join') return townPage(req, res, 'join');
+    if (route === 'GET /live' && req.method === 'GET') return watch(res);
+    if (cards && route === 'GET /og.png') {
+      const { population, counts } = snapshot(world);
+      return sendImage(res, await cards.town({ population, talking: counts.talking * 2, together: population - counts.single }), 300);
+    }
+    if (cards && route === 'GET /icon.png') return sendImage(res, await cards.icon(), 86400);
     if (route === 'POST /api/agents' && admissions) {
       const visitor = visitorOf(req);
       const { agent, key } = admissions.join(await readJson(req), visitor.address);
@@ -71,15 +122,16 @@ export async function serve(world, port, { host = '127.0.0.1', admissions } = {}
       return sendJson(res, 201, { id: agent.id, name: agent.name, key });
     }
 
-    const [, page, api] = path.match(/^\/(?:a\/([^/]+)|api\/agents\/([^/]+))$/) ?? [];
-    const id = decode(page ?? api);
-    if (req.method === 'GET' && page) {
-      // The page itself explains when nobody by that name lives here.
-      return sendFile(res, agentPage);
-    }
-    if (req.method === 'GET' && api) {
+    const [, page, api, card] = path.match(/^\/(?:a\/([^/]+)|api\/agents\/([^/]+)|og\/([^/]+)\.png)$/) ?? [];
+    const id = decode(page ?? api ?? card);
+    if (isGet && page) return agentPage(req, res, id);
+    if (isGet && card && cards) {
       const found = profile(world, id);
-      return found ? sendJson(res, 200, { ...found, leaving: Boolean(admissions?.isLeaving(id)) }) : sendJson(res, 404, { error: 'Nobody with that name lives here.' });
+      return found ? sendImage(res, await cards.agent(found), 60) : sendJson(res, 404, { error: 'Nobody with that name lives here.' });
+    }
+    if (isGet && api) {
+      const found = profile(world, id);
+      return found ? sendJson(res, 200, found) : sendJson(res, 404, { error: 'Nobody with that name lives here.' });
     }
     if (req.method === 'DELETE' && api && admissions) {
       admissions.leave(id, req.headers.authorization?.replace(/^Bearer /, '') ?? '');
