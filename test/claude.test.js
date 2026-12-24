@@ -17,8 +17,9 @@ async function pretendApi(t, reply) {
   const server = createServer(async (req, res) => {
     let body = '';
     for await (const chunk of req) body += chunk;
-    requests.push({ headers: req.headers, body: JSON.parse(body) });
-    const { status = 200, text = '', stop = 'end_turn' } = reply(JSON.parse(body));
+    const sent = body ? JSON.parse(body) : undefined;
+    requests.push({ body: sent });
+    const { status = 200, text = '', stop = 'end_turn' } = reply(sent);
     res.writeHead(status, { 'content-type': 'application/json' });
     res.end(JSON.stringify(status === 200
       ? { id: 'msg_1', type: 'message', role: 'assistant', model: 'test', content: text ? [{ type: 'text', text }] : [], stop_reason: stop, usage: { input_tokens: 10, output_tokens: 5 } }
@@ -39,7 +40,7 @@ test('Claude decides, using who the agent is and what it remembers', { skip }, a
   const { body } = requests[0];
   assert.deepEqual(body.output_config.format.schema.properties.choice.enum, ['i_do', 'run']);
   for (const part of ['Pixel', 'jazz', 'met Echo', 'altar']) assert.ok(body.messages[0].content.includes(part));
-  assert.deepEqual(brain.usage, { calls: 1, input: 10, output: 5, fellBack: 0 });
+  assert.deepEqual(brain.usage, { calls: 1, answered: 1, input: 10, output: 5, fellBack: 0 });
 });
 
 test('an unusable answer, a refusal or a busy server falls back to the offline brain', { skip }, async (t) => {
@@ -61,6 +62,7 @@ test('it never makes more calls than allowed', { skip }, async (t) => {
   const brain = await brainWith(client, { maxCalls: 2 });
   for (let i = 0; i < 5; i++) await brain.decide(question);
   assert.equal(requests.length, 2);
+  assert.deepEqual([brain.usage.answered, brain.usage.fellBack], [2, 3]);
 });
 
 test('a whole town can live on the Claude brain', { skip }, async (t) => {
@@ -72,4 +74,11 @@ test('a whole town can live on the Claude brain', { skip }, async (t) => {
   assert.ok(world.weddings.some((wedding) => wedding.status === 'married'));
   assert.ok(requests.length > 0);
   t.diagnostic(`${requests.length} calls in 80 days`);
+});
+
+test('a missing sign-in or model is reported before the story starts', { skip }, async (t) => {
+  for (const [status, message] of [[401, /needs a sign-in/], [404, /no Claude model/]]) {
+    const { client } = await pretendApi(t, () => ({ status }));
+    await assert.rejects((await brainWith(client)).check(), message);
+  }
 });

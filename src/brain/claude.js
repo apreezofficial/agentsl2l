@@ -12,7 +12,7 @@ Keep "say" under 30 words, in the first person, warm and a little funny, and sui
 export async function createClaudeBrain({ fallback, model = DEFAULT_MODEL, maxCalls = 200, client, warn = console.warn }) {
   const Anthropic = await loadSdk();
   client ??= new Anthropic();
-  const usage = { calls: 0, input: 0, output: 0, fellBack: 0 };
+  const usage = { calls: 0, answered: 0, input: 0, output: 0, fellBack: 0 };
 
   function useFallback(question, reason) {
     if (usage.fellBack === 0) warn(`Using the offline brain where needed (first reason: ${reason})`);
@@ -23,6 +23,19 @@ export async function createClaudeBrain({ fallback, model = DEFAULT_MODEL, maxCa
   return {
     name: 'claude',
     usage,
+
+    /** Find out now, not halfway through a love story, whether the sign-in and model work. Free. */
+    async check() {
+      try {
+        await client.models.retrieve(model);
+      } catch (error) {
+        if (error.status === 404) throw new Error(`There is no Claude model called "${model}"`);
+        if (error instanceof Anthropic.APIConnectionError) throw new Error('Could not reach the Claude API');
+        if (error.status && error.status !== 401) throw error;
+        throw new Error('Claude needs a sign-in. Run "ant auth login" or set ANTHROPIC_API_KEY');
+      }
+    },
+
     async decide(question) {
       if (usage.calls >= maxCalls) return useFallback(question, `reached the limit of ${maxCalls} calls`);
       usage.calls += 1;
@@ -39,7 +52,9 @@ export async function createClaudeBrain({ fallback, model = DEFAULT_MODEL, maxCa
       usage.output += response.usage.output_tokens;
 
       const answer = response.stop_reason === 'end_turn' ? parse(response, question.options) : undefined;
-      return answer ?? useFallback(question, `unusable answer (${response.stop_reason})`);
+      if (!answer) return useFallback(question, `unusable answer (${response.stop_reason})`);
+      usage.answered += 1;
+      return answer;
     },
   };
 }

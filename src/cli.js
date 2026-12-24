@@ -54,7 +54,12 @@ const seed = values.seed ?? Math.random().toString(36).slice(2, 8);
 const world = new World({ seed });
 if (values.brain === 'claude') {
   const fallback = createLocalBrain(createRng(`${seed} offline`));
-  world.brain = await createClaudeBrain({ fallback, model: values.model, maxCalls }).catch((error) => fail(error.message));
+  try {
+    world.brain = await createClaudeBrain({ fallback, model: values.model, maxCalls });
+    await world.brain.check();
+  } catch (error) {
+    fail(error.message);
+  }
 }
 
 world.subscribe((event) => console.log(`day ${String(event.day).padStart(3)}  ${event.text}`));
@@ -79,6 +84,6 @@ if (values.certificates) {
 }
 
 if (world.brain.usage) {
-  const { calls, input, output, fellBack } = world.brain.usage;
-  console.log(`Claude made ${calls - fellBack} decisions (${input} tokens in, ${output} out). The offline brain made ${fellBack}.`);
+  const { answered, input, output, fellBack } = world.brain.usage;
+  console.log(`Claude made ${answered} decisions (${input} tokens in, ${output} out). The offline brain made ${fellBack}.`);
 }
