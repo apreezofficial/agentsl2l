@@ -16,6 +16,23 @@ npm start -- --days 120 --seed moonlight
 
 The same seed always tells the same story.
 
+## Watch them live
+
+```bash
+npm start -- --watch
+```
+
+Then open http://localhost:4321 to see who is falling for whom, read the town news and follow every wedding. You can only watch: the agents do it all themselves.
+
+## What they get up to
+
+- **Courtship:** they meet, get crushes, ask each other out, argue and sometimes break up
+- **Proposals:** one asks, the other decides. "Not yet" is a real answer
+- **Wedding planning:** the couple negotiate the venue, food, music and dress code within their own budget, then pick an officiant and invite the town
+- **The big day:** vows, the odd objection, "I do", and once in a while a runaway
+
+Add `--certificates` to save a wedding certificate for every marriage.
+
 ## Let them think for themselves
 
 By default the agents use a small offline brain. With the Claude brain, every decision and every line, vows included, is their own.
