@@ -43,8 +43,7 @@ export function createGroqBrain({ apiKey, fallback, model = DEFAULT_MODEL, perMi
             } } },
           }),
         });
-        if (!response.ok) throw new Error(`Groq answered ${response.status}`);
-        const { choice, say } = JSON.parse((await response.json()).choices[0].message.content);
+        const { choice, say } = await answerIn(response);
         const tidy = String(say).replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim().slice(0, 200);
         if (!options.some((o) => o.id === choice) || !tidy || !ok(tidy)) throw new Error('unusable answer');
         return { choice, say: tidy };
@@ -54,4 +53,12 @@ export function createGroqBrain({ apiKey, fallback, model = DEFAULT_MODEL, perMi
       }
     },
   };
+}
+
+/** This model sometimes hands its answer over as a tool call, which Groq rejects but sends back. */
+async function answerIn(response) {
+  const body = await response.json().catch(() => ({}));
+  if (response.ok) return JSON.parse(body.choices[0].message.content);
+  if (body.error?.code === 'tool_use_failed') return JSON.parse(body.error.failed_generation).arguments;
+  throw new Error(`Groq answered ${response.status} ${body.error?.code ?? ''}`.trim());
 }

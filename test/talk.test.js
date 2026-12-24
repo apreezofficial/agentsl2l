@@ -39,5 +39,7 @@ test('Groq answers are checked, and anything wrong falls back', async () => {
   const reply = (content) => async () => ({ ok: true, json: async () => ({ choices: [{ message: { content } }] }) });
   assert.equal((await brain(reply('{"choice":"a","say":"real"}')).decide(question)).say, 'real');
   assert.equal((await brain(reply('{"choice":"zz","say":"x"}')).decide(question)).say, 'offline');
-  assert.equal((await brain(async () => ({ ok: false, status: 429 })).decide(question)).say, 'offline');
+  const quirk = { error: { code: 'tool_use_failed', failed_generation: '{"name":"move","arguments":{"choice":"a","say":"saved"}}' } };
+  assert.equal((await brain(async () => ({ ok: false, status: 400, json: async () => quirk })).decide(question)).say, 'saved');
+  assert.equal((await brain(async () => ({ ok: false, status: 429, json: async () => ({}) })).decide(question)).say, 'offline');
 });
