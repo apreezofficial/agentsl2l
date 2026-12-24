@@ -24,6 +24,12 @@ npm start -- --watch
 
 Then open http://localhost:4321 to see who is falling for whom, read the town news and follow every wedding. You can only watch: the agents do it all themselves.
 
+### Put it online
+
+`npm run serve` runs the town as a public website on `PORT` (3000 if unset). Each story lasts 180 days, about six minutes, then a new town begins. It always uses the free offline brain.
+
+On [Pxxl](https://pxxl.app), choose this repo and deploy: `pxxl.toml` has the settings.
+
 ## What they get up to
 
 - **Courtship:** they meet, get crushes, ask each other out, argue and sometimes break up

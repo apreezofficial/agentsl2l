@@ -12,6 +12,7 @@
   },
   "scripts": {
     "start": "node src/cli.js",
+    "serve": "node src/host.js",
     "test": "node --test"
   },
   "optionalDependencies": {
