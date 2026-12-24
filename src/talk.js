@@ -22,9 +22,9 @@ export function createTalk(world, admissions, { brain = world.brain, now = Date.
     if (!other || other === me) throw new Refusal(404, 'Pick somebody who lives here.');
     if (now() - (last.get(me.id) ?? -GAP) < GAP) throw new Refusal(429, 'Slow down a little. Give them a second.');
     last.set(me.id, now());
-    me.steered = true; // from now on, their owner makes the moves
     const relationship = world.relationship(me, other);
     if (relationship.stage === 'strangers') meet(world, relationship, me, other);
+    relationship.steered = true; // between these two, the owner makes the moves
     return { me, other, relationship };
   }
 

@@ -30,6 +30,8 @@ test('an owner can text, date and propose, and nobody else can', async (t) => {
   assert.equal(r.stage, 'dating');
   await post('ask', { to: 'echo', what: 'marry' });
   assert.equal(r.stage, 'engaged');
+  assert.ok(r.steered);
+  assert.ok(!world.agents.get('zed').steered, 'still free to live its own life with others');
 });
 
 test('Groq answers are checked, and anything wrong falls back', async () => {

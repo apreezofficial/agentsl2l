@@ -45,7 +45,7 @@ export class World {
     this.agents.set(agent.id, agent);
     this.names.set(agent.id, agent.name);
     this.arrivals.push(agent);
-    this.emit('arrived', [agent], `${agent.name} the ${agent.job} just moved to town. Loves ${agent.loves.join(', ')}. Single.`);
+    this.emit('arrived', [agent], `${agent.name} (${agent.job}) just moved to town. Loves ${agent.loves.join(', ')}. Single.`);
     return agent;
   }
 
