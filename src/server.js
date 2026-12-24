@@ -65,7 +65,9 @@ export async function serve(world, port, { host = '127.0.0.1', admissions } = {}
     if (req.method === 'GET' && files.has(path)) return sendFile(res, files.get(path));
     if (route === 'GET /live') return watch(res);
     if (route === 'POST /api/agents' && admissions) {
-      const { agent, key } = admissions.join(await readJson(req), visitorOf(req));
+      const visitor = visitorOf(req);
+      const { agent, key } = admissions.join(await readJson(req), visitor.address);
+      console.log(`${agent.name} was sent by a visitor, told apart by ${visitor.from}.`);
       return sendJson(res, 201, { id: agent.id, name: agent.name, key });
     }
 
@@ -128,9 +130,10 @@ export async function serve(world, port, { host = '127.0.0.1', admissions } = {}
 }
 
 /** Behind a host's proxy every connection comes from the proxy, which passes on the real address. */
-function visitorOf(req) {
-  const forwarded = req.headers['x-forwarded-for']?.split(',')[0].trim();
-  return req.headers['cf-connecting-ip'] ?? forwarded ?? req.socket.remoteAddress;
+function visitorOf({ headers, socket }) {
+  if (headers['cf-connecting-ip']) return { address: headers['cf-connecting-ip'], from: 'cf-connecting-ip' };
+  if (headers['x-forwarded-for']) return { address: headers['x-forwarded-for'].split(',')[0].trim(), from: 'x-forwarded-for' };
+  return { address: socket.remoteAddress, from: 'the connection' };
 }
 
 async function readJson(req) {
