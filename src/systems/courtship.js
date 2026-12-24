@@ -1,12 +1,14 @@
 import { COMMITTED, feelingsOf, isTaken, nudge, partnerOf } from '../hearts.js';
 import { chat } from './chat.js';
 
-const TEXT_AT = 18;
+const TEXT_AT = 8;
 const MAX_TALKING = 2;
 const CHATS_FIRST = 3;
 const ASK_OUT_AT = 40;
 const BREAK_UP_BELOW = 25;
 const REJECTION_COOLDOWN = 7;
+const NEW_IN_TOWN = 7;
+const FIRST_IMPRESSION = 12;
 const PER_STREET = 24;
 
 const DATES = {
@@ -38,11 +40,15 @@ const SMALL_TALK = [
 export async function courtship(world) {
   const free = new Set(world.agents.values());
   const queue = world.rng.shuffle([...free]);
+  world.arrivals.length = 0;
 
   // Nobody is in two places at once, so in a big town several pairs can go out side by side.
   const goOut = async () => {
-    while (queue.length) {
-      const agent = queue.shift();
+    while (queue.length || world.arrivals.length) {
+      // Someone who arrives in the middle of the day gets to meet people straight away.
+      const newcomer = world.arrivals.shift();
+      if (newcomer) free.add(newcomer);
+      const agent = newcomer ?? queue.shift();
       if (!free.delete(agent)) continue;
       const other = chooseCompany(world, agent, [...free]);
       if (!other) continue;
@@ -61,9 +67,12 @@ function chooseCompany(world, agent, candidates) {
   const curiosity = 55 / candidates.length;
   return world.rng.weighted(candidates, (other) => {
     const talking = world.findRelationship(agent, other)?.stage === 'talking';
-    return curiosity + feelingsOf(world, agent, other) + (talking ? 40 : 0);
+    return curiosity + feelingsOf(world, agent, other) + (talking ? 40 : 0) + (isNew(world, other) ? 15 : 0);
   });
 }
+
+/** Everyone is a little curious about someone who just moved in. */
+const isNew = (world, agent) => agent.arrived !== undefined && world.day - agent.arrived < NEW_IN_TOWN && !isTaken(world, agent);
 
 async function spendTime(world, a, b) {
   const relationship = world.relationship(a, b);
@@ -145,6 +154,7 @@ function meet(world, relationship, a, b) {
     [b.id]: 0.2 + shared.length * 0.3 + world.rng.next() * 0.7,
   };
   world.setStage(relationship, 'friends');
+  if (isNew(world, a) || isNew(world, b)) for (const agent of [a, b]) nudge(relationship, agent, FIRST_IMPRESSION);
   const about = shared.length ? ` They both love ${shared.join(' and ')}.` : '';
   world.emit('met', [a, b], `${a.name} the ${a.job} met ${b.name} the ${b.job}.${about}`);
 }

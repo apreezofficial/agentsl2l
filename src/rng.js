@@ -9,8 +9,9 @@ function hash(text) {
   return h >>> 0;
 }
 
-export function createRng(seed) {
-  let state = hash(seed);
+/** Pass the `state` of an earlier generator to carry on where it stopped. */
+export function createRng(seed, resumeFrom) {
+  let state = resumeFrom ?? hash(seed);
 
   function next() {
     state = (state + 0x6d2b79f5) | 0;
@@ -20,6 +21,9 @@ export function createRng(seed) {
   }
 
   return {
+    get state() {
+      return state;
+    },
     next,
     chance: (probability) => next() < probability,
     between: (min, max) => min + next() * (max - min),

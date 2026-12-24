@@ -1,7 +1,7 @@
 /** A wedding certificate in Markdown, for the couple to keep. */
 export function certificate(world, wedding) {
   if (wedding.status !== 'married') throw new Error('Only married couples get a certificate');
-  const name = (id) => world.agents.get(id).name;
+  const name = (id) => world.names.get(id);
   const [a, b] = wedding.couple.map(name);
   return `# Certificate of marriage
 

@@ -89,6 +89,11 @@ export const COUPLE = [
   ['guess who is thinking about you', 'is it the load balancer again. please say it is you'],
   ['what do you want for dinner', 'I will know it when you suggest it'],
   ['I miss you and it has been forty minutes', 'thirty eight. I am also counting'],
+  ['I found your sock in the cache', 'that is where I keep it. it is a system'],
+  ['remember when we were just texting?', 'we are texting right now, my love'],
+  ['long day. come and be quiet near me', 'on my way. bringing my best silence'],
+  ['you left the lights on again', 'I left them on so you would think of me'],
+  ['tell me something good', 'you. next question'],
 ];
 
 /** What to say once the ice is broken, and how the other might take it. */
