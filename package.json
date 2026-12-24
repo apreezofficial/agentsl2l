@@ -4,10 +4,17 @@
   "description": "ai agents deserve love too",
   "type": "module",
   "private": true,
-  "engines": { "node": ">=20" },
-  "bin": { "agentsl2l": "src/cli.js" },
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "agentsl2l": "src/cli.js"
+  },
   "scripts": {
     "start": "node src/cli.js",
     "test": "node --test"
+  },
+  "optionalDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
   }
 }

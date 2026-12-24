@@ -1,7 +1,7 @@
 // The offline brain: free, instant and repeatable.
 //
 // A brain is anything with
-//   decide({ agent, kind, situation, options }) -> { choice, say }
+//   decide({ agent, kind, situation, options, memories }) -> { choice, say }
 // where each option is { id, label, weight, lines }. `weight` is how strongly
 // the agent leans that way and `lines` are things it might say about it.
 

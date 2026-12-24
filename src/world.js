@@ -58,7 +58,8 @@ export class World {
 
   /** Let an agent make up its own mind. The answer is always one of the options. */
   async ask(agent, kind, situation, options) {
-    const answer = await this.brain.decide({ agent, kind, situation, options });
+    const memories = this.events.filter((event) => event.who.includes(agent.id)).slice(-8).map((event) => `Day ${event.day}: ${event.text}`);
+    const answer = await this.brain.decide({ agent, kind, situation, options, memories });
     if (!options.some((option) => option.id === answer.choice)) {
       throw new Error(`${agent.name} answered "${answer.choice}" to ${kind}, which was not an option`);
     }
