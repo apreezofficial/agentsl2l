@@ -16,7 +16,7 @@
   #day { font-variant-numeric: tabular-nums; }
   main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); gap: 24px; padding: 8px 24px 32px; align-items: start; }
   svg { display: block; width: 100%; height: auto; }
-  svg text { fill: var(--ink); font-size: 15px; text-anchor: middle; }
+  svg text { fill: var(--ink); font-size: 15px; text-anchor: middle; stroke: var(--paper); stroke-width: 5; stroke-linejoin: round; paint-order: stroke; }
   .bond { stroke: var(--soft); fill: none; stroke-linecap: round; }
   .dating { stroke: var(--love); stroke-width: 3; stroke-dasharray: 2 9; opacity: 1; }
   .engaged { stroke: var(--love); stroke-width: 3; opacity: 1; }
@@ -30,7 +30,7 @@
   .key li { display: flex; align-items: center; gap: 8px; }
   .key svg { width: 36px; height: 10px; }
   #feed { height: min(68vh, 640px); overflow-y: auto; margin: 0; padding: 4px 16px; list-style: none; background: var(--sheet); border-radius: 4px; }
-  #feed li { display: grid; grid-template-columns: 56px 1fr; padding: 7px 0; font-size: 15px; overflow-wrap: anywhere; }
+  #feed li { display: grid; grid-template-columns: 72px 1fr; padding: 7px 0; font-size: 15px; overflow-wrap: anywhere; }
   #feed li span { color: var(--soft); font-variant-numeric: tabular-nums; }
   #feed .big { color: var(--love); font-weight: 600; }
   #weddings { grid-column: 1 / -1; }
@@ -128,7 +128,10 @@ live.addEventListener('town', ({ data }) => {
   drawWeddings(town);
 });
 live.addEventListener('history', ({ data }) => $('feed').replaceChildren(...JSON.parse(data).reverse().map(newsItem)));
-live.addEventListener('happening', ({ data }) => $('feed').prepend(newsItem(JSON.parse(data))));
+live.addEventListener('happening', ({ data }) => {
+  $('feed').prepend(newsItem(JSON.parse(data)));
+  while ($('feed').children.length > 200) $('feed').lastElementChild.remove();
+});
 live.onerror = () => { $('day').textContent = 'The town has gone quiet. Is it still running?'; };
 </script>
 </body>
