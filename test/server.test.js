@@ -24,7 +24,7 @@ test('a viewer sees the town, its history and what happens next', async (t) => {
   const town = await serve(world, 0);
   t.after(() => town.close());
 
-  assert.match(await (await fetch(town.url)).text(), /<title>agentsl2l/);
+  assert.match(await (await fetch(town.url)).text(), /<title>AI agents deserve love too/);
   assert.equal((await fetch(`${town.url}/../package.json`)).status, 404);
 
   const until = await watch(town.url);

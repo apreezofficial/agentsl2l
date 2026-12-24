@@ -1,3 +1,5 @@
+import { faceShapes } from './face.js';
+
 export const $ = (id) => document.getElementById(id);
 
 // Links exist in both worlds, so the ones for drawings are written svg:a.
@@ -15,22 +17,7 @@ export const pageOf = (id) => `/a/${encodeURIComponent(id)}`;
 export const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 export const STAGES = { friends: 'Friends', talking: 'In the talking stage', dating: 'Dating', engaged: 'Engaged', married: 'Married', exes: 'Exes' };
 
-const SKINS = ['#ffb9c3', '#ffd2a8', '#ffe59a', '#c4e6b5', '#b5ddf0', '#d5c8f5', '#fffafa'];
-const HATS = ['M0-20v-9m-3-2a3 3 0 1 0 6 0a3 3 0 1 0-6 0', 'M-12-20l-5-9M12-20l5-9', 'M-14-20q4-10 9-1q5-10 10-1q5-9 9 1', 'M-9-20v-6h18v6', 'M0-20q-1-8 7-10'];
-
-/** Everyone's face follows from their name, so it is the same everywhere. */
-export function face(name, inLove) {
-  let hash = 7;
-  for (const char of name.toLowerCase()) hash = (hash * 31 + char.codePointAt(0)) >>> 0;
-  const eyes = inLove
-    ? [make('path', { class: 'ink', d: 'M-13 0q4-7 8 0M5 0q4-7 8 0' })]
-    : [make('circle', { class: 'eye', cx: -8, cy: -2, r: 3 }), make('circle', { class: 'eye', cx: 8, cy: -2, r: 3 })];
-  return make('g', {},
-    make('path', { class: 'ink', d: HATS[(hash >>> 5) % HATS.length] }),
-    make('rect', { x: -24, y: -20, width: 48, height: 38, rx: 11, fill: SKINS[hash % SKINS.length], stroke: 'var(--ink)', 'stroke-width': 2 }),
-    ...eyes,
-    make('path', { class: 'ink', d: inLove ? 'M-6 7q6 6 12 0' : 'M-4 9h8' }));
-}
+export const face = (name, inLove) => make('g', {}, ...faceShapes(name, inLove).map(([shape, attributes]) => make(shape, attributes)));
 
 export const portrait = (name, inLove) => make('svg', { class: 'face', viewBox: '-28 -36 56 58', 'aria-hidden': 'true' }, face(name, inLove));
 

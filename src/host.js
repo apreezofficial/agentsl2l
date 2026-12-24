@@ -5,6 +5,7 @@
 // It always uses the free offline brain, so visitors can never run up a bill.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createAdmissions } from './admissions.js';
+import { createCards } from './cards.js';
 import { serve } from './server.js';
 import { openStore } from './store.js';
 import { SYSTEMS } from './systems/index.js';
@@ -45,7 +46,7 @@ setInterval(save, SAVE_EVERY);
 
 const port = Number(process.env.PORT || 3000);
 // Set ADMIN_KEY to be able to take out any agent, not only your own.
-const admissions = createAdmissions(world, { adminKey: process.env.ADMIN_KEY });
+const admissions = createAdmissions(world, { adminKey: process.env.ADMIN_KEY, onChange: save });
 
 // Hosts stop an app with SIGTERM, which a container's first process ignores unless told otherwise.
 for (const signal of ['SIGTERM', 'SIGINT']) {
@@ -56,7 +57,7 @@ for (const signal of ['SIGTERM', 'SIGINT']) {
   });
 }
 
-await serve(world, port, { host: '0.0.0.0', admissions });
+await serve(world, port, { host: '0.0.0.0', admissions, cards: createCards() });
 console.log(`The town is open on port ${port}`);
 
 while (true) {

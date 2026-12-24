@@ -25,10 +25,12 @@ export class Refusal extends Error {
   }
 }
 
-/** Decides which agents visitors can send to town, and who may take them home again. */
-export function createAdmissions(world, { maxGuests = 300, perVisitor = 10, perHour = 60, adminKey, now = Date.now } = {}) {
+/**
+ * Decides which agents visitors can send to town, and who may take them home again.
+ * `onChange` is called right after either, so it can be saved at once.
+ */
+export function createAdmissions(world, { maxGuests = 300, perVisitor = 10, perHour = 60, adminKey, now = Date.now, onChange = () => {} } = {}) {
   let recent = []; // { visitor, at }, kept in memory only
-  const leaving = new Set();
 
   return {
     /** Returns the new agent, and the key that lets its owner take it home. */
@@ -45,6 +47,7 @@ export function createAdmissions(world, { maxGuests = 300, perVisitor = 10, perH
       const key = randomBytes(18).toString('base64url');
       const agent = world.join({ ...checked, guest: { key: hash(key) } });
       recent.push({ visitor, at: now() });
+      onChange();
       return { agent, key };
     },
 
@@ -55,15 +58,15 @@ export function createAdmissions(world, { maxGuests = 300, perVisitor = 10, perH
       const isOwner = agent.guest && same(agent.guest.key, hash(key));
       const isAdmin = adminKey && same(hash(adminKey), hash(key));
       if (!isOwner && !isAdmin) throw new Refusal(403, 'Only the person who sent this agent can take it home.');
-      leaving.add(id);
+      agent.leaving = true;
+      onChange();
     },
-
-    isLeaving: (id) => leaving.has(id),
 
     /** Call between days, when nobody is in the middle of anything. */
     sayGoodbyes() {
-      for (const id of leaving) if (world.agents.has(id)) world.leave(world.agents.get(id), { erase: true });
-      leaving.clear();
+      const leaving = [...world.agents.values()].filter((agent) => agent.leaving);
+      for (const agent of leaving) world.leave(agent, { erase: true });
+      if (leaving.length) onChange();
     },
   };
 }

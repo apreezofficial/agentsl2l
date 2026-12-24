@@ -10,17 +10,6 @@ const keyInLink = new URLSearchParams(location.hash.slice(1)).get('key');
 if (keyInLink) history.replaceState(null, '', location.pathname);
 let key = keyInLink ?? myAgents()[id]?.key;
 
-function statusOf({ agent, people, leaving }) {
-  if (leaving) return `${agent.name} is packing and leaves town tonight.`;
-  const partner = people.find((one) => ['married', 'engaged', 'dating'].includes(one.stage));
-  if (partner) return { married: `Married to ${partner.name} since day ${partner.since}.`, engaged: `Engaged to ${partner.name}!`, dating: `Dating ${partner.name} since day ${partner.since}.` }[partner.stage];
-  const talking = people.filter((one) => one.stage === 'talking').map((one) => one.name);
-  if (talking.length) return `In the talking stage with ${talking.join(' and ')}.`;
-  const crush = [...people].sort((a, b) => b.feels - a.feels)[0];
-  if (crush?.feels > 15) return `Single, but keeps thinking about ${crush.name}.`;
-  return people.length ? 'Single, and getting to know people.' : 'Just arrived. Give them a minute to meet someone.';
-}
-
 function drawChat({ agent, people }) {
   const chats = people.filter((one) => one.messages.length);
   selected = chats.some((one) => one.id === selected) ? selected : chats[0]?.id;
@@ -70,7 +59,7 @@ async function draw() {
   $('portrait').replaceChildren(portrait(agent.name, taken));
   $('name').textContent = agent.name;
   $('about').textContent = `${agent.job[0].toUpperCase()}${agent.job.slice(1)}. Loves ${agent.loves.slice(0, -1).join(', ')} and ${agent.loves.at(-1)}.`;
-  $('status').textContent = statusOf(data);
+  $('status').textContent = data.status;
   $('mine').hidden = !(key && agent.guest);
   $('leave').hidden = data.leaving;
   drawChat(data);

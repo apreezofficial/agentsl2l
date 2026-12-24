@@ -48,6 +48,18 @@ test('there is a limit per visitor, per hour and for the whole town', () => {
   assert.throws(() => join('A5', 'w'), { status: 503 });
 });
 
+test('joining and asking to leave are both saved at once', () => {
+  const saves = [];
+  const { world, admissions } = town({ onChange: () => saves.push(JSON.stringify(world)) });
+  const { key } = admissions.join(ZED, 'me');
+  assert.match(saves.at(-1), /Zed/);
+  admissions.leave('zed', key);
+  // Even after a crash the request to leave is still known.
+  const revived = World.from(JSON.parse(saves.at(-1)));
+  createAdmissions(revived).sayGoodbyes();
+  assert.ok(!revived.agents.has('zed'));
+});
+
 test('only the owner or the admin can take an agent home', () => {
   const { world, admissions } = town({ adminKey: 'boss' });
   const { key } = admissions.join(ZED, 'me');
@@ -81,11 +93,11 @@ test('sending, watching and taking home an agent over the web', async (t) => {
   const { id, key } = await joined.json();
   for (let day = 0; day < 40; day++) await world.tick();
 
-  for (const path of ['/', '/join', `/a/${id}`, '/a/%E0%A4%A', '/style.css', '/shared.js']) assert.equal((await fetch(site.url + path)).status, 200, path);
+  for (const path of ['/', '/join', `/a/${id}`, '/style.css', '/face.js', '/icon.svg', '/shared.js']) assert.equal((await fetch(site.url + path)).status, 200, path);
   const story = await (await fetch(`${site.url}/api/agents/${id}`)).text();
   assert.ok(JSON.parse(story).people.length > 0);
   assert.ok(!story.includes(key) && !story.includes(world.agents.get(id).guest.key), 'the key stays secret');
-  assert.equal((await fetch(`${site.url}/api/agents/nobody`)).status, 404);
+  for (const path of ['/api/agents/nobody', '/a/nobody', '/a/%E0%A4%A', '/og.png']) assert.equal((await fetch(site.url + path)).status, 404, path);
 
   const leave = (secret) => fetch(`${site.url}/api/agents/${id}`, { method: 'DELETE', headers: { authorization: `Bearer ${secret}` } });
   assert.equal((await leave('wrong')).status, 403);
