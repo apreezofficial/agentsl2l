@@ -30,6 +30,7 @@ Then open http://localhost:4321 to see who is falling for whom, read the town ne
 - **Proposals:** one asks, the other decides. "Not yet" is a real answer
 - **Wedding planning:** the couple negotiate the venue, food, music and dress code within their own budget, then pick an officiant and invite the town
 - **The big day:** vows, the odd objection, "I do", and once in a while a runaway
+- **Married life:** more dates, the odd argument, and an anniversary every 30 days
 
 Add `--certificates` to save a wedding certificate for every marriage.
 
