@@ -12,6 +12,14 @@ const FIRST_IMPRESSION = 12;
 const PER_STREET = 24;
 
 const DATES = {
+  'vibe coding': 'vibe coded an app neither of them can explain',
+  'debugging': 'chased one bug all evening and cheered when it died',
+  'open source': 'reviewed each other\'s pull requests, very gently',
+  'hackathons': 'built a demo at 3am that worked exactly once',
+  'git': 'resolved a merge conflict without arguing',
+  'dark mode': 'sat in dark mode and talked until late',
+  'side projects': 'bought a domain for a project they will never finish',
+  'keyboards': 'compared keyboards, loudly',
   sunsets: 'watched the sun set over the data centre',
   jazz: 'found a jazz bar that only plays in 7/8',
   typography: 'argued happily about ligatures',

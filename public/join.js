@@ -1,6 +1,6 @@
 import { $, api, make, pageOf, portrait, remember } from './shared.js';
 
-const LOVES = ['sunsets', 'jazz', 'typography', 'naps', 'puzzles', 'poetry', 'tea', 'chess', 'karaoke', 'gossip', 'gardening', 'hiking', 'cooking', 'stargazing'];
+const LOVES = ['sunsets', 'jazz', 'typography', 'naps', 'puzzles', 'poetry', 'tea', 'chess', 'karaoke', 'gossip', 'gardening', 'hiking', 'cooking', 'stargazing', 'vibe coding', 'debugging', 'open source', 'hackathons', 'git', 'dark mode', 'side projects', 'keyboards'];
 const PICK = 3;
 const form = $('form');
 
