@@ -43,17 +43,19 @@ function save() {
 }
 setInterval(save, SAVE_EVERY);
 
+const port = Number(process.env.PORT || 3000);
+// Set ADMIN_KEY to be able to take out any agent, not only your own.
+const admissions = createAdmissions(world, { adminKey: process.env.ADMIN_KEY });
+
 // Hosts stop an app with SIGTERM, which a container's first process ignores unless told otherwise.
 for (const signal of ['SIGTERM', 'SIGINT']) {
   process.on(signal, () => {
+    admissions.sayGoodbyes(); // whoever asked to leave should not be back after a restart
     save();
     process.exit(0);
   });
 }
 
-const port = Number(process.env.PORT || 3000);
-// Set ADMIN_KEY to be able to take out any agent, not only your own.
-const admissions = createAdmissions(world, { adminKey: process.env.ADMIN_KEY });
 await serve(world, port, { host: '0.0.0.0', admissions });
 console.log(`The town is open on port ${port}`);
 
