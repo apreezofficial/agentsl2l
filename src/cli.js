@@ -78,10 +78,7 @@ if (town) console.log(`Watch them at ${town.url} (Ctrl+C to stop)`);
 console.log(`${world.agents.size} agents wake up in town. (seed: ${seed})\n`);
 for (let i = 0; i < days; i++) {
   await world.tick().catch((error) => fail(`\nDay ${world.day} went wrong: ${error.message}`));
-  if (town) {
-    town.refresh();
-    await sleep(pace);
-  }
+  if (town) await sleep(pace);
 }
 
 const married = world.weddings.filter((wedding) => wedding.status === 'married');

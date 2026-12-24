@@ -4,6 +4,7 @@ version = 1
 language = "javascript"
 runtime = "node"
 packageManager = "npm"
-startCommand = "node src/host.js"
+# /data is a volume, added under Compute & Scaling. Without one the town is forgotten on every deploy.
+startCommand = "node src/host.js /data"
 port = 3000
 nodeVersion = "24"

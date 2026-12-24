@@ -1,37 +1,69 @@
-// Run the town as a public website: one story after another, for as long as it is up.
+// Run the town as a public website: one town that goes on forever.
+//
+//   node src/host.js [folder]   where to keep the town (default ./town-data)
+//
 // It always uses the free offline brain, so visitors can never run up a bill.
 import { setTimeout as sleep } from 'node:timers/promises';
+import { createAdmissions } from './admissions.js';
 import { serve } from './server.js';
+import { openStore } from './store.js';
+import { SYSTEMS } from './systems/index.js';
+import { population } from './systems/population.js';
 import { World } from './world.js';
 
-const DAYS = 180;
-const DAY_MS = 2000;
-const REST_DAYS = 10;
+/** How long the town takes over things, in milliseconds. PACE=0.1 makes everything ten times faster. */
+const BEATS = { message: 2500, meeting: 5000, ceremony: 4000, night: 6000 };
+const SAVE_EVERY = 20_000;
+const HEAD_START = 60; // days a new town lives through before it opens, so there is something to see
 
-const newWorld = () => new World({ seed: Math.random().toString(36).slice(2, 8) });
+const pace = Number(process.env.PACE || 1);
+const beat = (kind) => sleep(BEATS[kind] * pace);
+const options = { beat, systems: [...SYSTEMS, population] };
+
+const store = await openStore(process.argv[2] ?? 'town-data').catch((error) => {
+  console.error(`This town will be forgotten when it stops, because it cannot be saved: ${error.message}`);
+});
+const saved = await store?.load();
+const world = saved ? World.from(saved, options) : await newTown();
+console.log(`It is day ${world.day}, and ${world.agents.size} agents live here.`);
+
+async function newTown() {
+  const town = new World({ systems: options.systems, seed: Math.random().toString(36).slice(2, 8) });
+  for (let day = 0; day < HEAD_START; day++) await town.tick();
+  town.beat = beat;
+  return town;
+}
+
+function save() {
+  try {
+    store?.save(world);
+  } catch (error) {
+    console.error(`Could not save the town: ${error.message}`);
+  }
+}
+setInterval(save, SAVE_EVERY);
 
 // Hosts stop an app with SIGTERM, which a container's first process ignores unless told otherwise.
-for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => process.exit(0));
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.on(signal, () => {
+    save();
+    process.exit(0);
+  });
+}
 
 const port = Number(process.env.PORT || 3000);
-let world = newWorld();
-const town = await serve(world, port, '0.0.0.0');
+// Set ADMIN_KEY to be able to take out any agent, not only your own.
+const admissions = createAdmissions(world, { adminKey: process.env.ADMIN_KEY });
+await serve(world, port, { host: '0.0.0.0', admissions });
 console.log(`The town is open on port ${port}`);
 
 while (true) {
-  for (let day = 0; day < DAYS; day++) {
+  try {
     await world.tick();
-    town.refresh();
-    await sleep(DAY_MS);
+  } catch (error) {
+    // One bad day must not end the town.
+    console.error(`Day ${world.day} went wrong:`, error);
   }
-  const weddings = world.weddings.filter((wedding) => wedding.status === 'married').length;
-  console.log(`Seed ${world.seed}: ${weddings} weddings in ${DAYS} days. Starting a new town.`);
-
-  // Leave the ending up for a moment. Refreshing keeps quiet connections open.
-  for (let day = 0; day < REST_DAYS; day++) {
-    await sleep(DAY_MS);
-    town.refresh();
-  }
-  world = newWorld();
-  town.show(world);
+  admissions.sayGoodbyes();
+  await beat('night');
 }

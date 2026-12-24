@@ -17,5 +17,8 @@
   },
   "optionalDependencies": {
     "@anthropic-ai/sdk": "^1.25.0"
+  },
+  "dependencies": {
+    "obscenity": "^0.4.6"
   }
 }
