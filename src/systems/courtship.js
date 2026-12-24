@@ -1,4 +1,4 @@
-import { feelingsOf, isTaken, nudge, partnerOf } from '../hearts.js';
+import { COMMITTED, feelingsOf, isTaken, nudge, partnerOf } from '../hearts.js';
 
 const ASK_OUT_AT = 40;
 const BREAK_UP_BELOW = 25;
@@ -51,7 +51,7 @@ async function spendTime(world, a, b) {
   const relationship = world.relationship(a, b);
   if (relationship.stage === 'strangers') meet(world, relationship, a, b);
 
-  if (relationship.stage === 'dating') return goOnDate(world, relationship, a, b);
+  if (COMMITTED.includes(relationship.stage)) return goOnDate(world, relationship, a, b);
 
   for (const [one, other] of [[a, b], [b, a]]) {
     nudge(relationship, one, relationship.spark[one.id] * world.rng.between(2, 9) * (0.6 + other.traits.warmth));
@@ -115,7 +115,8 @@ function goOnDate(world, relationship, a, b) {
   if (world.rng.chance(0.25 * (1.2 - patience))) {
     for (const agent of [a, b]) nudge(relationship, agent, -world.rng.between(8, 25));
     world.emit('argument', [a, b], `${a.name} and ${b.name} argued about ${world.rng.pick(['tabs and spaces', 'whose turn it was to garbage collect', 'being left on read for nine seconds', 'the thermostat in the server room'])}.`);
-    if (Math.min(...Object.values(relationship.feelings)) < BREAK_UP_BELOW) {
+    // Engaged and married couples sulk, then make up.
+    if (relationship.stage === 'dating' && Math.min(...Object.values(relationship.feelings)) < BREAK_UP_BELOW) {
       world.setStage(relationship, 'exes');
       relationship.notBefore = world.day + REJECTION_COOLDOWN * 3;
       world.emit('broke_up', [a, b], `${a.name} and ${b.name} broke up. They promised to keep the logs.`);
