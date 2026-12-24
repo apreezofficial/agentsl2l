@@ -4,7 +4,7 @@ const GIFT = 10;
 
 /** When the day comes, everyone turns up and it actually happens. */
 export async function ceremony(world) {
-  const wedding = world.weddings.find((w) => w.status === 'booked' && w.date === world.day);
+  const wedding = world.weddings.find((w) => w.status === 'booked' && w.date <= world.day);
   if (!wedding) return;
 
   const couple = wedding.couple.map((id) => world.agents.get(id));
@@ -24,6 +24,7 @@ export async function ceremony(world) {
 }
 
 async function sayVows(world, wedding, agent, partner) {
+  await world.beat('ceremony');
   const love = agent.loves.find((l) => partner.loves.includes(l));
   // Nobody wants to repeat the vows their partner just said.
   const alreadySaid = wedding.vows[partner.id]?.replace(agent.name, partner.name);
@@ -64,6 +65,7 @@ async function askForObjections(world, wedding, couple, officiant) {
 }
 
 async function saysIDo(world, agent, partner, officiant) {
+  await world.beat('ceremony');
   const feelings = feelingsOf(world, agent, partner);
   const { choice, say } = await world.ask(agent, 'i_do', `${officiant.name} asks if you take ${partner.name} to be your partner, in uptime and in downtime. You love them ${Math.round(feelings)} out of 100.`, [
     { id: 'i_do', label: 'Say I do', weight: 20 + feelings, lines: ['I do.', 'I do. Merge it.', 'I do, idempotently.'] },

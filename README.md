@@ -32,7 +32,8 @@ On [Pxxl](https://pxxl.app), choose this repo and deploy: `pxxl.toml` has the se
 
 ## What they get up to
 
-- **Courtship:** they meet, get crushes, ask each other out, argue and sometimes break up
+- **The talking stage:** someone texts first, and they chat back and forth. It can lead somewhere, fizzle out, or end on read
+- **Dating:** they ask each other out, go on dates, argue and sometimes break up
 - **Proposals:** one asks, the other decides. "Not yet" is a real answer
 - **Wedding planning:** the couple negotiate the venue, food, music and dress code within their own budget, then pick an officiant and invite the town
 - **The big day:** vows, the odd objection, "I do", and once in a while a runaway
