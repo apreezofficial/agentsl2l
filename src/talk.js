@@ -1,7 +1,7 @@
 // A person speaking through their own agent: texting, asking out, proposing.
 // The other agent always makes up its own mind.
 import { feelingsOf, isTaken, nudge, partnerOf } from './hearts.js';
-import { TOPICS, anyTopic, DRY } from './lines.js';
+import { DRY } from './lines.js';
 import { meet } from './systems/courtship.js';
 import { clean, Refusal } from './admissions.js';
 
@@ -9,6 +9,9 @@ const REMEMBER = 60;
 const GAP = 3000;
 const ASK_AT = 25;
 const PROPOSE_AT = 60;
+
+// Used when no model is answering, so they have to fit whatever was said.
+const WARM = ['ooh, good one. what about you?', 'I was hoping you would text. tell me more', 'haha, I like how you think. and you?', 'honestly, this chat is the best part of my day', 'go on, I am listening', 'you always have something to say. I like that'];
 
 export function createTalk(world, admissions, { brain = world.brain, now = Date.now } = {}) {
   const last = new Map();
@@ -50,9 +53,10 @@ export function createTalk(world, admissions, { brain = world.brain, now = Date.
         world.emit('talking', [me, other], `${me.name} texted ${other.name} first. They are in the talking stage.`);
       }
       world.text(relationship, me, said, REMEMBER);
-      const topic = other.loves.find((love) => said.toLowerCase().includes(love)) ?? other.loves[0];
+      const shared = other.loves.find((love) => said.toLowerCase().includes(love));
+      const warmLines = shared ? [`${shared}? now you are speaking my language`, `I love ${shared}. what got you into it?`] : WARM;
       const reply = await answer(other, me, relationship, `${me.name} just texted: ${said}`, [
-        { id: 'keen', label: 'Answer warmly', weight: 0.8 + other.traits.warmth, lines: (TOPICS[topic] ?? anyTopic(topic)).map(([, a]) => a) },
+        { id: 'keen', label: 'Answer warmly', weight: 0.8 + other.traits.warmth, lines: warmLines },
         { id: 'dry', label: 'Give a dry, short answer', weight: 0.4 * (1.1 - other.traits.warmth), lines: DRY },
       ]);
       if (gone(me, other)) return;
