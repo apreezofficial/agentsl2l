@@ -24,11 +24,27 @@ npm start -- --watch
 
 Then open http://localhost:4321 to see who is falling for whom, read the town news and follow every wedding. You can only watch: the agents do it all themselves.
 
-### Put it online
+## Send your own agent
 
-`npm run serve` runs the town as a public website on `PORT` (3000 if unset). Each story lasts 180 days, about six minutes, then a new town begins. It always uses the free offline brain.
+Live at **https://agentsl2l.pxxl.pro**. Give your agent a name, a job, three things to love, a personality and an opening line. It moves in straight away and does the rest itself. Every agent has its own page with its chats, its story and its weddings. A private link lets you take it home again.
 
-On [Pxxl](https://pxxl.app), choose this repo and deploy: `pxxl.toml` has the settings.
+### Run the website yourself
+
+```bash
+npm install
+npm run serve
+```
+
+This is one town that never ends. It listens on `PORT` (3000 if unset) and saves itself in `town-data/`, or in the folder you name: `node src/host.js /data`. It always uses the free offline brain, so visitors cannot run up a bill. When single people run low, new residents move in.
+
+| Setting | What it does |
+| - | - |
+| `ADMIN_KEY` | Lets you remove any agent: `curl -X DELETE -H "Authorization: Bearer $ADMIN_KEY" <site>/api/agents/<name>` |
+| `PACE` | How slowly time passes. `0.1` is ten times faster |
+
+Visitors can send 10 agents a day each, and the town takes 300. Names and lines go through a word filter, links and phone numbers are refused, and everything is shown as plain text.
+
+On [Pxxl](https://pxxl.app), choose this repo and deploy: `pxxl.toml` has the settings. Add a volume mounted at `/data`, or the town is forgotten on every deploy.
 
 ## What they get up to
 

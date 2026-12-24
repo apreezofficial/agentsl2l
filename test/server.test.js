@@ -4,6 +4,20 @@ import { test } from 'node:test';
 import { serve } from '../src/server.js';
 import { World } from '../src/world.js';
 
+/** Watch the town, and wait for something to turn up in what it sends. */
+async function watch(url) {
+  const reader = (await fetch(`${url}/live`)).body.pipeThrough(new TextDecoderStream()).getReader();
+  let seen = '';
+  return async (pattern) => {
+    while (!pattern.test(seen)) {
+      const { done, value } = await reader.read();
+      assert.ok(!done, `the town stopped sending before ${pattern}`);
+      seen += value;
+    }
+    return seen.match(pattern);
+  };
+}
+
 test('a viewer sees the town, its history and what happens next', async (t) => {
   const world = new World({ seed: 'tv' });
   await world.tick();
@@ -13,38 +27,11 @@ test('a viewer sees the town, its history and what happens next', async (t) => {
   assert.match(await (await fetch(town.url)).text(), /<title>agentsl2l/);
   assert.equal((await fetch(`${town.url}/../package.json`)).status, 404);
 
-  const reader = (await fetch(`${town.url}/live`)).body.pipeThrough(new TextDecoderStream()).getReader();
-  let seen = '';
-  const until = async (text) => {
-    while (!seen.includes(text)) seen += (await reader.read()).value;
-  };
-  await until('event: history');
+  const until = await watch(town.url);
+  await until(/event: history/);
   await world.tick();
-  town.refresh();
-  await until('event: happening');
-  await until('"day":2,"agents"');
-});
-
-test('viewers follow along when a new town begins', async (t) => {
-  const first = new World({ seed: 'first' });
-  const town = await serve(first, 0);
-  t.after(() => town.close());
-  const reader = (await fetch(`${town.url}/live`)).body.pipeThrough(new TextDecoderStream()).getReader();
-  let seen = '';
-  const until = async (text) => {
-    while (!seen.includes(text)) seen += (await reader.read()).value;
-  };
-  await until('"seed":"first"');
-
-  const second = new World({ seed: 'second' });
-  town.show(second);
-  await until('"seed":"second"');
-  seen = '';
-  await first.tick();
-  await second.tick();
-  town.refresh();
-  await until('"day":1,"agents"');
-  assert.equal(seen.match(/event: happening/g).length, second.events.length);
+  await until(/event: happening/);
+  await until(/event: town\ndata: [^\n]*"day":2,/);
 });
 
 test('a malformed address gets a 404 instead of stopping the server', async (t) => {
@@ -56,4 +43,18 @@ test('a malformed address gets a 404 instead of stopping the server', async (t) 
   });
   assert.equal(status, 404);
   assert.equal((await fetch(town.url)).status, 200);
+});
+
+test('texts arrive one by one, and new viewers see the latest chats', async (t) => {
+  const world = new World({ seed: 'texts' });
+  const town = await serve(world, 0);
+  t.after(() => town.close());
+  const until = await watch(town.url);
+  for (let day = 0; day < 20; day++) await world.tick();
+  await until(/event: text\n/);
+
+  const [, data] = await (await watch(town.url))(/event: chats\ndata: (.*)\n/);
+  const chats = JSON.parse(data);
+  assert.ok(chats.length > 0);
+  assert.ok(chats.every(({ names, messages }) => names.length === 2 && messages.length > 0));
 });
