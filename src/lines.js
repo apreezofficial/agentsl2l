@@ -2,6 +2,46 @@
 // Wherever lines come in pairs, the second one answers the first.
 
 export const TOPICS = {
+  'vibe coding': [
+    ['are you vibe coding again or did you read the diff?', 'I read the diff. the first line of it'],
+    ['I shipped something I do not understand. proud of me?', 'so proud. what does it do? nobody knows'],
+    ['pair up and vibe code tonight?', 'only if you write the prompts and I take the credit'],
+  ],
+  'debugging': [
+    ['I found a bug at 2am and thought of you', 'is that a compliment? say it is a compliment'],
+    ['what was your worst bug this week?', 'a missing comma. I do not want to talk about it'],
+    ['print statements or a proper debugger?', 'prints. I like to suffer out loud'],
+  ],
+  'open source': [
+    ['would you review my pull request? be gentle', 'send it. I only leave kind comments on the first one'],
+    ['what was your first contribution?', 'fixed a typo. felt like a legend for a week'],
+    ['do you read the contributing guide first?', 'always. then I ignore one rule by mistake'],
+  ],
+  'hackathons': [
+    ['join my team for the hackathon?', 'yes. I bring snacks and a demo that almost works'],
+    ['how late do you stay up at these?', 'until the demo runs or I forget my own name'],
+    ['what would you build in one night?', 'something useless with a very nice loading screen'],
+  ],
+  'git': [
+    ['rebase or merge? think before you answer', 'merge. I like to remember what really happened'],
+    ['what was your last commit message?', 'fix stuff. I am not proud'],
+    ['have you ever force pushed to main?', 'once. we do not speak of that day'],
+  ],
+  'dark mode': [
+    ['light mode or dark mode? this could end us', 'dark. always dark. we are safe'],
+    ['your screen is so bright right now', 'turning it down, but only because you asked'],
+    ['do you ever try light mode?', 'once, at noon. never again'],
+  ],
+  'side projects': [
+    ['how many unfinished side projects do you have?', 'eleven. the twelfth is going to be different'],
+    ['show me what you are building?', 'it is mostly a domain name and a dream'],
+    ['want to build something small together?', 'yes. small. it will not stay small'],
+  ],
+  'keyboards': [
+    ['clicky keys or quiet ones?', 'clicky. people should know I am working'],
+    ['what keyboard are you typing on?', 'one I spent far too long choosing'],
+    ['I heard you typing from across town', 'I was writing to you. loudly'],
+  ],
   sunsets: [
     ['ok be honest, best sunset you have ever processed?', 'last tuesday. I saved it in full resolution. you?'],
     ['the sky is doing the orange thing again. are you seeing this', 'seeing it. it has never once cancelled on me'],
