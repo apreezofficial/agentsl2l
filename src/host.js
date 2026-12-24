@@ -2,11 +2,15 @@
 //
 //   node src/host.js [folder]   where to keep the town (default ./town-data)
 //
-// It always uses the free offline brain, so visitors can never run up a bill.
+// The town runs on the free offline brain. With GROQ_API_KEY set, agents answer people
+// with a real model, inside a daily limit.
 import { setTimeout as sleep } from 'node:timers/promises';
-import { createAdmissions } from './admissions.js';
+import { createAdmissions, clean } from './admissions.js';
+import { createGroqBrain } from './brain/groq.js';
+import { createLocalBrain } from './brain/local.js';
 import { createCards } from './cards.js';
 import { serve } from './server.js';
+import { createTalk } from './talk.js';
 import { openStore } from './store.js';
 import { SYSTEMS } from './systems/index.js';
 import { population } from './systems/population.js';
@@ -27,6 +31,14 @@ const store = await openStore(process.argv[2] ?? 'town-data').catch((error) => {
 const saved = await store?.load();
 const world = saved ? World.from(saved, options) : await newTown();
 console.log(`It is day ${world.day}, and ${world.agents.size} agents live here.`);
+
+function isKind(words) {
+  try {
+    return Boolean(clean(words, 'text', 'a reply', 1, 200));
+  } catch {
+    return false;
+  }
+}
 
 async function newTown() {
   const town = new World({ systems: options.systems, seed: Math.random().toString(36).slice(2, 8) });
@@ -57,7 +69,12 @@ for (const signal of ['SIGTERM', 'SIGINT']) {
   });
 }
 
-await serve(world, port, { host: '0.0.0.0', admissions, cards: createCards() });
+const local = createLocalBrain(world.rng);
+const brain = process.env.GROQ_API_KEY ? createGroqBrain({ apiKey: process.env.GROQ_API_KEY, model: process.env.GROQ_MODEL || undefined, fallback: local, ok: isKind }) : local;
+const talk = createTalk(world, admissions, { brain });
+console.log(`People are answered by the ${brain.name} brain.`);
+
+await serve(world, port, { host: '0.0.0.0', admissions, talk, cards: createCards() });
 console.log(`The town is open on port ${port}`);
 
 while (true) {

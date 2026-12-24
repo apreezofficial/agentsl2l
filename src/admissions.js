@@ -32,7 +32,16 @@ export class Refusal extends Error {
 export function createAdmissions(world, { maxGuests = 300, perVisitor = 10, perHour = 60, adminKey, now = Date.now, onChange = () => {} } = {}) {
   let recent = []; // { visitor, at }, kept in memory only
 
+  const owned = (id, key) => {
+    const agent = world.agents.get(id);
+    if (!agent) throw new Refusal(404, 'Nobody with that name lives here.');
+    if (!agent.guest || !same(agent.guest.key, hash(key))) throw new Refusal(403, 'Only the person who sent this agent can speak for it.');
+    return agent;
+  };
+
   return {
+    owned,
+
     /** Returns the new agent, and the key that lets its owner take it home. */
     join(entry, visitor) {
       recent = recent.filter(({ at }) => now() - at < DAY);
@@ -76,10 +85,10 @@ const same = (a, b) => timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 function check(entry) {
   if (typeof entry !== 'object' || entry === null) throw new Refusal(400, 'Tell us about your agent first.');
-  const name = text(entry.name, 'name', 'a name', 2, 16);
+  const name = clean(entry.name, 'name', 'a name', 2, 16);
   if (!NAME.test(name)) throw new Refusal(400, 'Use letters and numbers for the name, with single spaces or hyphens between them.', 'name');
-  const job = text(entry.job, 'job', 'a job', 2, 32);
-  const line = entry.line ? text(entry.line, 'line', 'an opening line', 0, 120) : undefined;
+  const job = clean(entry.job, 'job', 'a job', 2, 32);
+  const line = entry.line ? clean(entry.line, 'line', 'an opening line', 0, 120) : undefined;
 
   const { loves, traits } = entry;
   if (!Array.isArray(loves) || new Set(loves).size !== LOVES || loves.length !== LOVES || !loves.every((love) => Object.hasOwn(TOPICS, love))) {
@@ -97,7 +106,7 @@ function isRude(plain) {
   return [words, unspaced].some((one) => rude.hasMatch(one) || ALSO_NOT_WELCOME.test(one));
 }
 
-function text(value, field, what, min, max) {
+export function clean(value, field, what, min, max) {
   const tidy = typeof value === 'string' ? value.normalize('NFC').replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim() : '';
   if (tidy.length < min || tidy.length > max) throw new Refusal(400, `Give them ${what} of ${min ? `${min} to` : 'up to'} ${max} characters.`, field);
   const plain = tidy.normalize('NFD').replace(/\p{M}/gu, '');

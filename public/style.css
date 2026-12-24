@@ -88,6 +88,14 @@ svg { display: block; }
 .people small { display: block; font-size: 13px; opacity: .8; }
 .split .thread { height: 460px; }
 
+.talk { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; padding: 18px 20px; background: var(--sheet); border-radius: 12px; }
+.talk label { display: grid; min-width: 0; }
+.talk .grow { flex: 1 1 260px; }
+.talk select { min-height: 48px; max-width: 100%; margin-top: 6px; padding: 0 10px; border: 1px solid #c98e9b; border-radius: 8px; background: var(--sheet); color: inherit; font: inherit; }
+.talk .actions { margin: 0; }
+.talk .plain, .talk .plain:hover { background: var(--paper); }
+.talk .error { flex-basis: 100%; }
+
 /* Form */
 .join { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 48px; align-items: start; }
 .join form { display: grid; gap: 26px; }

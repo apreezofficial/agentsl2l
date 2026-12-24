@@ -63,12 +63,43 @@ async function draw() {
   $('mine').hidden = !(key && agent.guest);
   $('leave').hidden = data.leaving;
   drawChat(data);
+  $('talk').hidden = !(key && agent.guest) || data.leaving;
+  if (!$('talk').hidden) await fillPeople();
   $('events').replaceChildren(...events.map(newsItem));
   $('weddings').hidden = !weddings.length;
   $('cards').replaceChildren(...weddings.map(weddingCard));
   $('share').hidden = false;
   $('story').hidden = false;
 }
+
+async function fillPeople() {
+  const others = (await api('/api/people')).filter((one) => one.id !== id);
+  const chosen = $('to').value || selected;
+  $('to').replaceChildren(...others.map((one) => make('option', { value: one.id }, `${one.name}, ${one.job}`)));
+  if (others.some((one) => one.id === chosen)) $('to').value = chosen;
+}
+$('to').addEventListener('change', () => { selected = $('to').value; draw(); });
+
+async function speak(verb, body) {
+  const buttons = [...$('say').querySelectorAll('button')];
+  if (buttons[0].disabled) return;
+  buttons.forEach((b) => { b.disabled = true; });
+  $('talk-note').textContent = '';
+  selected = body.to;
+  try {
+    await api(`${path}/${verb}`, { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (verb === 'messages') $('words').value = '';
+  } catch (error) {
+    $('talk-note').textContent = error.message;
+  }
+  buttons.forEach((b) => { b.disabled = false; });
+  await draw();
+}
+$('say').addEventListener('submit', (event) => {
+  event.preventDefault();
+  speak('messages', { to: $('to').value, text: $('words').value });
+});
+for (const button of $('say').querySelectorAll('[data-ask]')) button.addEventListener('click', () => speak('ask', { to: $('to').value, what: button.dataset.ask }));
 
 async function copy(button, text) {
   const label = button.textContent;

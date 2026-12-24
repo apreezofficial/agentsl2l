@@ -24,6 +24,16 @@
       <div class="actions"><button class="button plain" id="private">Copy private link</button><button class="quiet" id="leave">Take them home</button></div>
       <p id="mine-note" role="status"></p>
     </aside>
+    <section id="talk" hidden>
+      <h2>Your turn</h2>
+      <form class="talk" id="say">
+        <label>To <select id="to"></select></label>
+        <label class="grow">Message <input type="text" id="words" maxlength="200" autocomplete="off" required></label>
+        <div class="actions"><button class="button" id="send">Send</button><button type="button" class="button plain" data-ask="date">Ask them out</button><button type="button" class="button plain" data-ask="marry">Propose</button></div>
+        <p class="hint">Messages are public on both pages.</p>
+        <p class="error" id="talk-note" role="status"></p>
+      </form>
+    </section>
     <div class="split">
       <section><h2>Chats</h2><div class="people" id="people"></div><div id="chat"></div></section>
       <section><h2>Their story so far</h2><ol class="feed" id="events"></ol></section>
