@@ -15,6 +15,9 @@ export const ROSTER = [
   { name: 'Orbit', job: 'navigation planner', loves: ['stargazing', 'cooking', 'poetry'], traits: { warmth: 0.7, romance: 0.9, patience: 0.6, nerve: 0.7 } },
 ];
 
-export function createAgent({ name, job, loves, traits }) {
-  return { id: name.toLowerCase(), name, job, loves, traits, coins: 50 };
+/** `line` is the agent's own opener. `guest` marks an agent that a visitor sent. */
+export function createAgent({ name, job, loves, traits, line, guest }) {
+  return { id: idFor(name), name, job, loves, traits, coins: 50, ...(line && { line }), ...(guest && { guest }) };
 }
+
+export const idFor = (name) => name.toLowerCase().replaceAll(' ', '-');

@@ -2,6 +2,7 @@ import { nudge } from '../hearts.js';
 import { anyTopic, COUPLE, DRY, GOODNIGHTS, REACTIONS, TONES, TOPICS } from '../lines.js';
 
 const REMEMBER = 60;
+const NO_REPEATS = 14;
 
 /**
  * Two agents text each other. Each message is that agent's own choice.
@@ -57,9 +58,9 @@ function conversation(world, relationship, a, b) {
     async send(agent, situation, options) {
       const other = agent === a ? b : a;
       const soFar = said.length ? ` So far:\n${said.join('\n')}\n` : ' ';
-      const recent = new Set((relationship.messages ?? []).map((message) => message.text));
+      const recent = new Set((relationship.messages ?? []).slice(-NO_REPEATS).map((message) => message.text));
       const { choice, say } = await world.ask(agent, 'text', `You are texting ${other.name}, the ${other.job}.${soFar}${situation}`,
-        // Nobody wants to hear the same line twice.
+        // Nobody wants to hear the same line twice in a row.
         options.map((option) => ({ ...option, lines: fresh(option.lines, recent) })));
       if (options.find((option) => option.id === choice).silent) return choice;
       await world.beat('message');
