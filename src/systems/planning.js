@@ -115,6 +115,15 @@ async function invite(world, wedding, couple) {
     if (choice === 'attend') wedding.guests.push(guest.id);
     else regrets.push(`${guest.name} ("${say}")`);
   }
+  payFor(wedding, a, b);
   wedding.status = 'booked';
   world.emit('rsvps', couple, `${wedding.guests.length} guests are coming.${regrets.length ? ` Regrets from ${regrets.join(', ')}.` : ' Nobody said no.'}`);
+}
+
+/** Split the bill evenly, unless one of them cannot cover half. Then the other makes up the difference. */
+export function payFor(wedding, a, b) {
+  const [poorer, richer] = a.coins <= b.coins ? [a, b] : [b, a];
+  const share = Math.min(poorer.coins, Math.floor(wedding.spent / 2));
+  poorer.coins -= share;
+  richer.coins -= wedding.spent - share;
 }

@@ -39,7 +39,7 @@ export const TOPICS = [
       { id: 'dark', label: 'dark mode formal', cost: 30, suits: ['jazz', 'stargazing', 'chess'] },
       { id: 'floral', label: 'syntax highlighted florals', cost: 25, suits: ['gardening', 'typography', 'sunsets'] },
       { id: 'casual', label: 'plain text, no dress code', cost: 0, suits: ['naps', 'hiking', 'puzzles', 'cooking', 'tea'] },
-      { id: 'costume', label: 'come as your favourite error', cost: 10, suits: ['karaoke', 'gossip', 'poetry'] },
+      { id: 'costume', label: 'costumes, on the theme of your favourite error', cost: 10, suits: ['karaoke', 'gossip', 'poetry'] },
     ],
   },
 ];

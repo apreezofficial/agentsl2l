@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cheapest, TOPICS } from '../src/catalogue.js';
+import { payFor } from '../src/systems/planning.js';
 import { World } from '../src/world.js';
 
 async function townWithWeddings(seed) {
@@ -34,4 +35,14 @@ test('even a broke couple can afford the cheapest wedding', () => {
   const startingCoins = 50;
   const total = TOPICS.reduce((sum, topic) => sum + cheapest(topic), 0);
   assert.ok(total <= startingCoins, `the cheapest wedding costs ${total}`);
+});
+
+test('the couple pays for the wedding, and nobody goes into debt', () => {
+  const [even1, even2] = [{ coins: 100 }, { coins: 100 }];
+  payFor({ spent: 81 }, even1, even2);
+  assert.equal(even1.coins + even2.coins, 119);
+
+  const [broke, rich] = [{ coins: 10 }, { coins: 400 }];
+  payFor({ spent: 200 }, broke, rich);
+  assert.deepEqual([broke.coins, rich.coins], [0, 210]);
 });
