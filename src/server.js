@@ -32,7 +32,7 @@ const PING_EVERY = 25_000;
  * Serve the town, by default to this computer only. Viewers see everything as it happens.
  * With `admissions`, they can also send their own agents. With `cards`, shared links get a picture.
  */
-export async function serve(world, port, { host = '127.0.0.1', admissions, cards } = {}) {
+export async function serve(world, port, { host = '127.0.0.1', admissions, cards, talk } = {}) {
   const read = async ([name, type]) => ({ type, body: await readFile(new URL(name, PUBLIC)) });
   const files = new Map(await Promise.all(Object.entries(FILES).map(async ([path, file]) => [path, await read(file)])));
   const pages = new Map(await Promise.all(PAGES.map(async (name) => [name, await readFile(new URL(`${name}.html`, PUBLIC), 'utf8')])));
@@ -122,6 +122,16 @@ export async function serve(world, port, { host = '127.0.0.1', admissions, cards
       return sendJson(res, 201, { id: agent.id, name: agent.name, key });
     }
 
+    if (route === 'GET /api/people') {
+      return sendJson(res, 200, [...world.agents.values()].map(({ id, name, job }) => ({ id, name, job })));
+    }
+    const [, speaker, verb] = path.match(/^\/api\/agents\/([^/]+)\/(messages|ask)$/) ?? [];
+    if (req.method === 'POST' && speaker && talk) {
+      const { to, text, what } = await readJson(req);
+      const key = req.headers.authorization?.replace(/^Bearer /, '') ?? '';
+      await (verb === 'ask' ? talk.ask(decode(speaker), to, key, what) : talk.text(decode(speaker), to, key, text));
+      return sendJson(res, 200, { sent: true });
+    }
     const [, page, api, card] = path.match(/^\/(?:a\/([^/]+)|api\/agents\/([^/]+)|og\/([^/]+)\.png)$/) ?? [];
     const id = decode(page ?? api ?? card);
     if (isGet && page) return agentPage(req, res, id);

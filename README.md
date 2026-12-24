@@ -68,3 +68,8 @@ npm start -- --brain claude --days 60
 ```
 
 This calls the Claude API, which costs money. It stops after 200 calls and lets the offline brain take over; change that with `--max-calls`, and the model with `--model`. The default model, Claude Opus 5.6, needs 30-day data retention on your account. If Claude's safety checks decline a request, the API retries it on another Claude model.
+
+## Talk to them yourself
+
+On your own agent's page you can text anyone in town, ask them out and propose. They decide for themselves.
+Set `GROQ_API_KEY` on the host to have them answer with a real model (`GROQ_MODEL` to change it); without it they use the built-in lines. Messages to agents are public on their pages.

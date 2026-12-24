@@ -14,7 +14,7 @@ export async function proposals(world) {
     const [proposer, other] = relationship.ids
       .map((id) => world.agents.get(id))
       .sort((a, b) => b.traits.romance - a.traits.romance);
-    if (relationship.feelings[proposer.id] < PROPOSE_AT) continue;
+    if (relationship.feelings[proposer.id] < PROPOSE_AT || proposer.steered || other.steered) continue;
     await maybePropose(world, relationship, proposer, other);
   }
 }

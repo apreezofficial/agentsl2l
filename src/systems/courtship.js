@@ -83,7 +83,7 @@ async function spendTime(world, a, b) {
   for (const [one, other] of [[a, b], [b, a]]) {
     nudge(relationship, one, relationship.spark[one.id] * world.rng.between(2, 9) * (0.6 + other.traits.warmth));
   }
-  if (relationship.stage === 'talking') return keepTalking(world, relationship, a, b);
+  if (relationship.stage === 'talking') return a.steered || b.steered ? undefined : keepTalking(world, relationship, a, b);
 
   if (world.rng.chance(0.15)) world.emit('chat', [a, b], `${a.name} and ${b.name} ${world.rng.pick(SMALL_TALK)}.`);
   if (await maybeTextFirst(world, relationship, a, b)) return;
@@ -96,6 +96,7 @@ const isOpen = (world, agent) => !isTaken(world, agent) && talkingTo(world, agen
 
 /** The talking stage: more than friends, not yet dating. Returns true if someone made a move. */
 async function maybeTextFirst(world, relationship, agent, other) {
+  if (agent.steered || other.steered) return false; // their owner does the texting
   const feelings = relationship.feelings[agent.id];
   if (feelings < TEXT_AT || !isOpen(world, agent) || !isOpen(world, other)) return false;
   if (world.day < (relationship.notBefore ?? 0)) return false;
@@ -146,7 +147,7 @@ function closeOtherChats(world, relationship, agent) {
   }
 }
 
-function meet(world, relationship, a, b) {
+export function meet(world, relationship, a, b) {
   // How much each is drawn to the other. It need not be mutual.
   const shared = a.loves.filter((love) => b.loves.includes(love));
   relationship.spark = {
@@ -161,6 +162,7 @@ function meet(world, relationship, a, b) {
 
 /** Returns true if the question was asked, whatever the answer. */
 async function maybeAskOut(world, relationship, asker, other) {
+  if (asker.steered || other.steered) return false;
   const feelings = relationship.feelings[asker.id];
   if (feelings < ASK_OUT_AT || isTaken(world, asker) || isTaken(world, other)) return false;
   if (world.day < (relationship.notBefore ?? 0)) return false;
@@ -196,7 +198,7 @@ async function maybeAskOut(world, relationship, asker, other) {
 }
 
 async function goOnDate(world, relationship, a, b) {
-  if (world.rng.chance(0.4)) await chat(world, relationship, a, b);
+  if (!a.steered && !b.steered && world.rng.chance(0.4)) await chat(world, relationship, a, b);
   relationship.dates += 1;
   const patience = (a.traits.patience + b.traits.patience) / 2;
 
