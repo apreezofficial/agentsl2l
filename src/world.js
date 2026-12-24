@@ -14,6 +14,7 @@ export class World {
     this.systems = systems;
     this.day = 0;
     this.events = [];
+    this.weddings = [];
     this.agents = new Map(roster.map((entry) => {
       const agent = createAgent(entry);
       return [agent.id, agent];
