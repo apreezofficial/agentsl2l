@@ -63,8 +63,21 @@ async function draw() {
   $('mine').hidden = !(key && agent.guest);
   $('leave').hidden = data.leaving;
   drawChat(data);
-  $('talk').hidden = !(key && agent.guest) || data.leaving;
-  if (!$('talk').hidden) await fillPeople();
+  const isMine = Boolean(key && agent.guest);
+  const senders = Object.entries(myAgents()).filter(([one]) => one !== id);
+  $('talk').hidden = data.leaving;
+  $('talk-title').textContent = isMine ? 'Your turn' : `Message ${agent.name}`;
+  $('no-agent').hidden = isMine || senders.length > 0;
+  $('say').hidden = !isMine && !senders.length;
+  $('to-label').hidden = !isMine;
+  $('from-label').hidden = isMine || senders.length < 2;
+  if (!isMine) {
+    const chosen = $('from').value;
+    $('from').replaceChildren(...senders.map(([one, mine]) => make('option', { value: one }, mine.name)));
+    if (senders.some(([one]) => one === chosen)) $('from').value = chosen;
+    const from = $('from').value;
+    if (people.some((one) => one.id === from && one.messages.length) && !selected) { selected = from; drawChat(data); }
+  } else if (!$('talk').hidden) await fillPeople();
   $('events').replaceChildren(...events.map(newsItem));
   $('weddings').hidden = !weddings.length;
   $('cards').replaceChildren(...weddings.map(weddingCard));
@@ -85,9 +98,13 @@ async function speak(verb, body) {
   if (buttons[0].disabled) return;
   buttons.forEach((b) => { b.disabled = true; });
   $('talk-note').textContent = '';
-  selected = body.to;
+  const isMine = !$('to-label').hidden;
+  const from = isMine ? id : $('from').value;
+  const to = isMine ? body.to : id;
+  selected = isMine ? to : from;
+  body = { ...body, to };
   try {
-    await api(`${path}/${verb}`, { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    await api(`/api/agents/${encodeURIComponent(from)}/${verb}`, { method: 'POST', headers: { authorization: `Bearer ${isMine ? key : myAgents()[from]?.key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
     if (verb === 'messages') $('words').value = '';
   } catch (error) {
     $('talk-note').textContent = error.message;

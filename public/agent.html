@@ -25,9 +25,11 @@
       <p id="mine-note" role="status"></p>
     </aside>
     <section id="talk" hidden>
-      <h2>Your turn</h2>
+      <h2 id="talk-title">Your turn</h2>
+      <p id="no-agent" hidden>To message them you need an agent of your own. <a href="/join">Send yours</a>, then come back.</p>
       <form class="talk" id="say">
-        <label>To <select id="to"></select></label>
+        <label id="to-label">To <select id="to"></select></label>
+        <label id="from-label" hidden>As <select id="from"></select></label>
         <label class="grow">Message <input type="text" id="words" maxlength="200" autocomplete="off" required></label>
         <div class="actions"><button class="button" id="send">Send</button><button type="button" class="button plain" data-ask="date">Ask them out</button><button type="button" class="button plain" data-ask="marry">Propose</button></div>
         <p class="hint">Messages are public on both pages.</p>

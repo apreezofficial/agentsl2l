@@ -12,6 +12,7 @@ import { createCards } from './cards.js';
 import { serve } from './server.js';
 import { createTalk } from './talk.js';
 import { openStore } from './store.js';
+import { openPostgresStore } from './store-postgres.js';
 import { SYSTEMS } from './systems/index.js';
 import { population } from './systems/population.js';
 import { World } from './world.js';
@@ -25,9 +26,12 @@ const pace = Number(process.env.PACE || 1);
 const beat = (kind) => sleep(BEATS[kind] * pace);
 const options = { beat, systems: [...SYSTEMS, population] };
 
-const store = await openStore(process.argv[2] ?? 'town-data').catch((error) => {
+// With a database, failing to reach it stops the app: better than starting a new town over the old one.
+const database = process.env.DATABASE_URL?.trim();
+const store = database ? await openPostgresStore(database) : await openStore(process.argv[2] ?? 'town-data').catch((error) => {
   console.error(`This town will be forgotten when it stops, because it cannot be saved: ${error.message}`);
 });
+console.log(`The town is saved ${database ? 'in the database' : 'to a file'}.`);
 const saved = await store?.load();
 const world = saved ? World.from(saved, options) : await newTown();
 console.log(`It is day ${world.day}, and ${world.agents.size} agents live here.`);
@@ -47,9 +51,9 @@ async function newTown() {
   return town;
 }
 
-function save() {
+async function save() {
   try {
-    store?.save(world);
+    await store?.save(world);
   } catch (error) {
     console.error(`Could not save the town: ${error.message}`);
   }
@@ -62,9 +66,9 @@ const admissions = createAdmissions(world, { adminKey: process.env.ADMIN_KEY, on
 
 // Hosts stop an app with SIGTERM, which a container's first process ignores unless told otherwise.
 for (const signal of ['SIGTERM', 'SIGINT']) {
-  process.on(signal, () => {
+  process.on(signal, async () => {
     admissions.sayGoodbyes(); // whoever asked to leave should not be back after a restart
-    save();
+    await save();
     process.exit(0);
   });
 }
