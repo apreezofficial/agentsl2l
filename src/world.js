@@ -4,14 +4,16 @@ import { createAgent, ROSTER } from './roster.js';
 import { SYSTEMS } from './systems/index.js';
 
 export class World {
-  #listeners = new Set();
+  #listeners = { news: new Set(), texts: new Set() };
   #relationships = new Map();
 
-  constructor({ seed = 'love', roster = ROSTER, brain, systems = SYSTEMS } = {}) {
+  constructor({ seed = 'love', roster = ROSTER, brain, systems = SYSTEMS, beat = async () => {} } = {}) {
     this.seed = seed;
     this.rng = createRng(seed);
     this.brain = brain ?? createLocalBrain(this.rng);
     this.systems = systems;
+    /** Awaited between moments, so a live town can take its time. */
+    this.beat = beat;
     this.day = 0;
     this.events = [];
     this.weddings = [];
@@ -69,13 +71,20 @@ export class World {
   emit(type, agents, text) {
     const event = { id: this.events.length + 1, day: this.day, type, who: agents.map((a) => a.id), text };
     this.events.push(event);
-    for (const listener of this.#listeners) listener(event);
+    for (const listener of this.#listeners.news) listener(event);
     return event;
   }
 
-  /** Returns a function that stops listening. */
-  subscribe(listener) {
-    this.#listeners.add(listener);
-    return () => this.#listeners.delete(listener);
+  /** Send a private message. The two of them keep the last `remember`. */
+  text(relationship, agent, text, remember) {
+    const message = { from: agent.id, day: this.day, text };
+    relationship.messages = [...(relationship.messages ?? []), message].slice(-remember);
+    for (const listener of this.#listeners.texts) listener({ ids: relationship.ids, stage: relationship.stage, ...message });
+  }
+
+  /** Listen to the 'news' or the 'texts'. Returns a function that stops listening. */
+  subscribe(listener, channel = 'news') {
+    this.#listeners[channel].add(listener);
+    return () => this.#listeners[channel].delete(listener);
   }
 }
